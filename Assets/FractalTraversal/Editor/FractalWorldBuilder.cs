@@ -74,6 +74,11 @@ namespace FractalTraversal.EditorTools
         [MenuItem("Tools/Fractal Traversal/Build Demo World", false, 0)]
         public static void Build()
         {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                EditorUtility.DisplayDialog("Fractal Traversal", "Stop Play mode first, then run Tools > Fractal Traversal > Build Demo World.", "OK");
+                return;
+            }
             int made = FractalEditorUtil.EnsureProgramAssets();
             if (made < 0) return;
             if (made > 0)

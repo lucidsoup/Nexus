@@ -49,7 +49,7 @@ namespace FractalTraversal.EditorTools
                 q.level = mobile ? 0 : 2;
                 FractalEditorUtil.SyncProxy(q);
             }
-            if (count > 0) EditorSceneManager.MarkAllScenesDirty();
+            if (!EditorApplication.isPlaying && count > 0) EditorSceneManager.MarkAllScenesDirty();
             Debug.Log("[FractalTraversal] Platform mode: " + (mobile ? "Quest / Android (meshes, low quality)" : "PC (raymarched volumes)") + ". Objects switched: " + count);
         }
     }
