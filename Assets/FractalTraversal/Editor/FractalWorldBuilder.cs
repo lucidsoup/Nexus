@@ -569,6 +569,7 @@ namespace FractalTraversal.EditorTools
 
             Material deck = SolidMat("Main_BoothDeck", new Color(0.05f, 0.02f, 0.08f), 5, 0, 1.6f, 4f);
             Material glowM = Surface("Main_BoothGlow", 5, 0, new Vector4(0, 1, 0, 3f), 0f, 4f);
+            BuildDJMouthScreen(root, deck, glowM);
             Material padM = SolidMat("Main_Pad", new Color(0.12f, 0.05f, 0.2f), 5, 0, 2.2f, 10f);
             Material knobM = SolidMat("Main_Knob", new Color(0.9f, 0.9f, 0.95f), 5, 0, 0.5f);
 
@@ -713,6 +714,120 @@ namespace FractalTraversal.EditorTools
             return deck;
         }
 
+        // Giant curved visuals screen spanning the DJ head's wide-open mouth
+        // (faces -Z toward the dance floor, driven by LiveFeedTexture + AudioLink
+        // + the DJ booth's 8 FX faders).
+        static void BuildDJMouthScreen(Transform root, Material backMat, Material lipMat)
+        {
+            Transform mouth = Child(root, "MouthVisualScreen", Vector3.zero);
+            const float yMin = 1.40f;
+            const float yMax = 4.45f;   // ~3.05 m tall, cleanly below BrainPlatform (4.65 m)
+            const float halfW = 2.85f;  // ~5.7 m wide (~16:9 widescreen)
+            const float zFront = -3.10f;
+            const float curveDepth = 0.55f;
+
+            Material scr = ScreenMat("DJ_MouthScreen", LiveFeedTexture());
+            scr.SetFloat("_AudioGain", 1.8f);
+            scr.SetFloat("_VideoGain", 1.25f);
+            scr.SetFloat("_EdgeFade", 0.025f);
+            scr.SetFloat("_Warp", 0.14f);
+            scr.SetFloat("_Cull", 0f);
+            EditorUtility.SetDirty(scr);
+
+            Mesh scrMesh = CurvedMouthMesh("DJMouthScreen", halfW, yMin, yMax, zFront, curveDepth, 28, 10);
+            string scrPath = FractalEditorUtil.Generated + "/DJMouthScreen.asset";
+            AssetDatabase.DeleteAsset(scrPath);
+            AssetDatabase.CreateAsset(scrMesh, scrPath);
+
+            GameObject screenGo = new GameObject("Screen");
+            screenGo.transform.SetParent(mouth, false);
+            screenGo.AddComponent<MeshFilter>().sharedMesh = scrMesh;
+            screenGo.AddComponent<MeshRenderer>().sharedMaterial = scr;
+
+            // Dark backing shell slightly behind the screen so it pops cleanly from the dance floor.
+            Mesh backMesh = CurvedMouthMesh("DJMouthBack", halfW + 0.14f, yMin - 0.12f, yMax + 0.12f, zFront + 0.12f, curveDepth, 24, 4);
+            string backPath = FractalEditorUtil.Generated + "/DJMouthBack.asset";
+            AssetDatabase.DeleteAsset(backPath);
+            AssetDatabase.CreateAsset(backMesh, backPath);
+            GameObject backGo = new GameObject("Backing");
+            backGo.transform.SetParent(mouth, false);
+            backGo.AddComponent<MeshFilter>().sharedMesh = backMesh;
+            backGo.AddComponent<MeshRenderer>().sharedMaterial = backMat;
+
+            // Glowing upper & lower curved lip bezel + cheek corners framing the mouth screen.
+            const int segs = 18;
+            for (int i = 0; i < segs; i++)
+            {
+                float t0 = -1f + 2f * i / segs;
+                float t1 = -1f + 2f * (i + 1) / segs;
+                float tm = (t0 + t1) * 0.5f;
+                float x0 = t0 * (halfW + 0.08f), x1 = t1 * (halfW + 0.08f);
+                float z0 = zFront + curveDepth * t0 * t0 - 0.04f;
+                float z1 = zFront + curveDepth * t1 * t1 - 0.04f;
+                Vector3 a = new Vector3(x0, 0f, z0), b = new Vector3(x1, 0f, z1);
+                Vector3 mid = (a + b) * 0.5f;
+                float len = Vector3.Distance(a, b) + 0.03f;
+                Quaternion rot = Quaternion.LookRotation((b - a).normalized, Vector3.up);
+
+                // Subtle Cupid's-bow / jaw arch contour on top & bottom lips
+                float bow = 0.16f * (1f - tm * tm);
+                GameObject topLip = Box(mouth, "LipTop_" + i, new Vector3(mid.x, yMax + 0.08f + bow * 0.5f, mid.z), new Vector3(0.14f, 0.18f, len), lipMat, false);
+                topLip.transform.localRotation = rot;
+                GameObject botLip = Box(mouth, "LipBot_" + i, new Vector3(mid.x, yMin - 0.08f - bow * 0.6f, mid.z), new Vector3(0.14f, 0.20f, len), lipMat, false);
+                botLip.transform.localRotation = rot;
+            }
+            float edgeZ = zFront + curveDepth - 0.04f;
+            float edgeH = (yMax - yMin) + 0.28f;
+            Box(mouth, "CornerL", new Vector3(-(halfW + 0.08f), (yMin + yMax) * 0.5f, edgeZ), new Vector3(0.18f, edgeH, 0.18f), lipMat, false);
+            Box(mouth, "CornerR", new Vector3( (halfW + 0.08f), (yMin + yMax) * 0.5f, edgeZ), new Vector3(0.18f, edgeH, 0.18f), lipMat, false);
+        }
+
+        // Gently curved widescreen mesh facing -Z (u=0 at -X left, u=1 at +X right).
+        static Mesh CurvedMouthMesh(string meshName, float halfW, float yMin, float yMax, float zFront, float curveDepth, int cols, int rows)
+        {
+            List<Vector3> verts = new List<Vector3>((cols + 1) * (rows + 1));
+            List<Vector2> uvs = new List<Vector2>((cols + 1) * (rows + 1));
+            List<int> tris = new List<int>(cols * rows * 6);
+
+            for (int r = 0; r <= rows; r++)
+            {
+                float v = r / (float)rows;
+                float y = Mathf.Lerp(yMin, yMax, v);
+                for (int c = 0; c <= cols; c++)
+                {
+                    float u = c / (float)cols;
+                    float t = u * 2f - 1f; // -1..+1
+                    float x = t * halfW;
+                    float z = zFront + curveDepth * t * t;
+                    verts.Add(new Vector3(x, y, z));
+                    uvs.Add(new Vector2(u, v));
+                }
+            }
+
+            int stride = cols + 1;
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    int i00 = r * stride + c;
+                    int i10 = i00 + 1;
+                    int i01 = i00 + stride;
+                    int i11 = i01 + 1;
+                    // Front faces -Z (toward viewer standing at -Z looking +Z)
+                    tris.Add(i00); tris.Add(i01); tris.Add(i11);
+                    tris.Add(i00); tris.Add(i11); tris.Add(i10);
+                }
+            }
+
+            Mesh m = new Mesh { name = meshName };
+            m.SetVertices(verts);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
         // Contour-ring head mesh (local: base at y = 0, face toward -Z).
         // Horizontal rings every 0.42 m plus 12 vertical ribs, double-sided.
         // Gaps: the open mouth and the two eye sockets.
@@ -765,7 +880,7 @@ namespace FractalTraversal.EditorTools
         static bool HeadGap(float y, float a)
         {
             float s = Mathf.DeltaAngle(0f, a * Mathf.Rad2Deg) * Mathf.Deg2Rad; // -pi..pi
-            if (Mathf.Abs(s) < 0.5f && y > 3.5f && y < 4.5f) return true;                // mouth
+            if (Mathf.Abs(s) < 0.94f && y > 1.30f && y < 4.55f) return true;               // giant open mouth screen
             if (Mathf.Abs(Mathf.Abs(s) - 0.42f) < 0.17f && y > 5.95f && y < 6.75f) return true; // eyes
             return false;
         }
