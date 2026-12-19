@@ -595,10 +595,10 @@ namespace FractalTraversal.EditorTools
         }
 
         // ------------------------------------------------------------------
-        // DJ head. A giant empty head made of glowing contour rings (you can
-        // see through it). Its brain is the DJ booth: a platform at eye level
-        // with a working VR controller. Stairs go up through the back of the
-        // head. The DJ looks out through the eye sockets; the mouth is open.
+        // DJ head. A giant solid sculpted head rising from the dance floor.
+        // Its brain is the DJ booth looking out through a panoramic forehead
+        // cutout; stairs enter through a clean rear arch; its wide-open mouth
+        // holds a curved tri-panel visuals screen rig driven by LiveFeed + AudioLink.
         // ------------------------------------------------------------------
         static readonly List<DJPad> _djPads = new List<DJPad>();
         static readonly List<DJFader> _djFaders = new List<DJFader>();
@@ -609,26 +609,31 @@ namespace FractalTraversal.EditorTools
             Vector3 hc = new Vector3(0, 0, 4f); // head centre, at floor level
             Transform root = Child(space, "DJHead", hc);
 
-            Material headMat = Surface("Main_Head", 5, 0, new Vector4(0, 1, 0, 0.6f), 0f, 3.2f);
-            headMat.SetFloat("_Cull", 0f);
+            // Solid monumental sculptural shell (dark obsidian/violet + subtle glowing contour grid + sporadic cyber traces).
+            Material headMat = SolidMat("Main_Head", new Color(0.045f, 0.025f, 0.085f), 5, 0, 1.65f, 0.75f);
+            headMat.SetFloat("_Cyber", 0.22f);
+            headMat.SetFloat("_CyberScale", 2.2f);
+            headMat.SetFloat("_Cull", 2f);
             EditorUtility.SetDirty(headMat);
             Mesh mesh = HeadMesh();
             string meshPath = FractalEditorUtil.Generated + "/DJHead.asset";
             AssetDatabase.DeleteAsset(meshPath);
             AssetDatabase.CreateAsset(mesh, meshPath);
-            GameObject head = new GameObject("HeadRings");
+            GameObject head = new GameObject("HeadShell");
             head.transform.SetParent(root, false);
             head.AddComponent<MeshFilter>().sharedMesh = mesh;
             head.AddComponent<MeshRenderer>().sharedMaterial = headMat;
+            head.AddComponent<MeshCollider>().sharedMesh = mesh;
 
             Material deck = SolidMat("Main_BoothDeck", new Color(0.05f, 0.02f, 0.08f), 5, 0, 1.6f, 4f);
             Material glowM = Surface("Main_BoothGlow", 5, 0, new Vector4(0, 1, 0, 3f), 0f, 4f);
             BuildDJMouthScreen(root, deck, glowM);
+            BuildForeheadCutoutTrim(root, glowM);
             Material padM = SolidMat("Main_Pad", new Color(0.12f, 0.05f, 0.2f), 5, 0, 2.2f, 10f);
             Material knobM = SolidMat("Main_Knob", new Color(0.9f, 0.9f, 0.95f), 5, 0, 0.5f);
 
-            // Brain platform (top at 4.8 m) and stairs up through the back of the head.
-            Box(root, "BrainPlatform", new Vector3(0, 4.65f, 0.4f), new Vector3(4.2f, 0.3f, 4.2f), deck, true);
+            // Brain platform (top at 4.8 m, nestled cleanly inside the solid head walls) and rear entry stairs.
+            Box(root, "BrainPlatform", new Vector3(0, 4.65f, 0.25f), new Vector3(4.8f, 0.3f, 4.7f), deck, true);
             for (int i = 1; i <= 16; i++)
             {
                 float top = i * 0.3f;
@@ -768,76 +773,130 @@ namespace FractalTraversal.EditorTools
             return deck;
         }
 
-        // Giant curved visuals screen spanning the DJ head's wide-open mouth
-        // (faces -Z toward the dance floor, driven by LiveFeedTexture + AudioLink
-        // + the DJ booth's 8 FX faders).
+        // Giant open mouth cavity holding a curved tri-panel visuals screen rig
+        // (Center main widescreen + Left & Right angled wing screens nestled cleanly
+        // inside the solid jaw cutout, driven by LiveFeedTexture + AudioLink + DJ FX).
         static void BuildDJMouthScreen(Transform root, Material backMat, Material lipMat)
         {
-            Transform mouth = Child(root, "MouthVisualScreen", Vector3.zero);
-            const float yMin = 1.40f;
-            const float yMax = 4.45f;   // ~3.05 m tall, cleanly below BrainPlatform (4.65 m)
-            const float halfW = 2.85f;  // ~5.7 m wide (~16:9 widescreen)
-            const float zFront = -3.10f;
-            const float curveDepth = 0.55f;
+            Transform mouth = Child(root, "MouthVisualScreens", Vector3.zero);
+            const float yMin = 1.38f;
+            const float yMax = 4.42f;
 
-            Material scr = ScreenMat("DJ_MouthScreen", LiveFeedTexture());
-            scr.SetFloat("_AudioGain", 1.8f);
-            scr.SetFloat("_VideoGain", 1.25f);
-            scr.SetFloat("_EdgeFade", 0.025f);
-            scr.SetFloat("_Warp", 0.14f);
-            scr.SetFloat("_Cull", 0f);
-            EditorUtility.SetDirty(scr);
+            // Main center visuals screen (LiveFeed + AudioLink)
+            Material centerScr = ScreenMat("DJ_MouthScreen", LiveFeedTexture());
+            centerScr.SetFloat("_AudioGain", 1.9f);
+            centerScr.SetFloat("_VideoGain", 1.30f);
+            centerScr.SetFloat("_EdgeFade", 0.02f);
+            centerScr.SetFloat("_Warp", 0.14f);
+            centerScr.SetFloat("_Cull", 0f);
+            EditorUtility.SetDirty(centerScr);
 
-            Mesh scrMesh = CurvedMouthMesh("DJMouthScreen", halfW, yMin, yMax, zFront, curveDepth, 28, 10);
-            string scrPath = FractalEditorUtil.Generated + "/DJMouthScreen.asset";
-            AssetDatabase.DeleteAsset(scrPath);
-            AssetDatabase.CreateAsset(scrMesh, scrPath);
+            // Wing screens (synchronized LiveFeed + boosted AudioLink hue/warp contrast)
+            Material wingScr = ScreenMat("DJ_MouthScreen_Wings", LiveFeedTexture());
+            SetPalette(wingScr, 4);
+            wingScr.SetFloat("_AudioGain", 2.25f);
+            wingScr.SetFloat("_VideoGain", 1.15f);
+            wingScr.SetFloat("_EdgeFade", 0.028f);
+            wingScr.SetFloat("_Warp", 0.24f);
+            wingScr.SetFloat("_Cull", 0f);
+            EditorUtility.SetDirty(wingScr);
 
-            GameObject screenGo = new GameObject("Screen");
-            screenGo.transform.SetParent(mouth, false);
-            screenGo.AddComponent<MeshFilter>().sharedMesh = scrMesh;
-            screenGo.AddComponent<MeshRenderer>().sharedMaterial = scr;
+            // Center curved screen (follows the solid jaw contour, recessed 0.34 m inside mouth)
+            CreateHeadCurvedPanel(mouth, "Screen_Center", "DJMouthScreen", -0.45f, 0.45f, yMin + 0.06f, yMax - 0.06f, 0.34f, 20, 8, centerScr);
 
-            // Dark backing shell slightly behind the screen so it pops cleanly from the dance floor.
-            Mesh backMesh = CurvedMouthMesh("DJMouthBack", halfW + 0.14f, yMin - 0.12f, yMax + 0.12f, zFront + 0.12f, curveDepth, 24, 4);
-            string backPath = FractalEditorUtil.Generated + "/DJMouthBack.asset";
-            AssetDatabase.DeleteAsset(backPath);
-            AssetDatabase.CreateAsset(backMesh, backPath);
-            GameObject backGo = new GameObject("Backing");
-            backGo.transform.SetParent(mouth, false);
-            backGo.AddComponent<MeshFilter>().sharedMesh = backMesh;
-            backGo.AddComponent<MeshRenderer>().sharedMaterial = backMat;
+            // Flanking Left & Right wing screens tucked neatly into the corners of the mouth
+            CreateHeadCurvedPanel(mouth, "Screen_Left",  "DJMouthScreenL", -0.87f, -0.49f, yMin + 0.16f, yMax - 0.16f, 0.30f, 10, 8, wingScr);
+            CreateHeadCurvedPanel(mouth, "Screen_Right", "DJMouthScreenR",  0.49f,  0.87f, yMin + 0.16f, yMax - 0.16f, 0.30f, 10, 8, wingScr);
 
-            // Glowing upper & lower curved lip bezel + cheek corners framing the mouth screen.
-            const int segs = 18;
+            // Dark recessed mouth cavity wall behind all 3 screens so no interior light leaks out
+            CreateHeadCurvedPanel(mouth, "MouthCavityBack", "DJMouthBack", -0.94f, 0.94f, yMin - 0.14f, yMax + 0.14f, 0.56f, 28, 6, backMat);
+
+            // Sculpted glowing upper & lower lip bezels + cheek mullions cradling the screens
+            const int segs = 22;
+            const float lipMaxA = 0.93f;
             for (int i = 0; i < segs; i++)
             {
-                float t0 = -1f + 2f * i / segs;
-                float t1 = -1f + 2f * (i + 1) / segs;
-                float tm = (t0 + t1) * 0.5f;
-                float x0 = t0 * (halfW + 0.08f), x1 = t1 * (halfW + 0.08f);
-                float z0 = zFront + curveDepth * t0 * t0 - 0.04f;
-                float z1 = zFront + curveDepth * t1 * t1 - 0.04f;
-                Vector3 a = new Vector3(x0, 0f, z0), b = new Vector3(x1, 0f, z1);
-                Vector3 mid = (a + b) * 0.5f;
-                float len = Vector3.Distance(a, b) + 0.03f;
-                Quaternion rot = Quaternion.LookRotation((b - a).normalized, Vector3.up);
+                float a0 = Mathf.Lerp(-lipMaxA, lipMaxA, i / (float)segs);
+                float a1 = Mathf.Lerp(-lipMaxA, lipMaxA, (i + 1) / (float)segs);
+                float am = (a0 + a1) * 0.5f;
+                float arch = 0.10f * Mathf.Cos(am * 1.6f);
 
-                // Subtle Cupid's-bow / jaw arch contour on top & bottom lips
-                float bow = 0.16f * (1f - tm * tm);
-                GameObject topLip = Box(mouth, "LipTop_" + i, new Vector3(mid.x, yMax + 0.08f + bow * 0.5f, mid.z), new Vector3(0.14f, 0.18f, len), lipMat, false);
-                topLip.transform.localRotation = rot;
-                GameObject botLip = Box(mouth, "LipBot_" + i, new Vector3(mid.x, yMin - 0.08f - bow * 0.6f, mid.z), new Vector3(0.14f, 0.20f, len), lipMat, false);
-                botLip.transform.localRotation = rot;
+                PlaceTrimSegment(mouth, "LipTop_" + i,
+                    HeadPointOffset(4.56f + arch * 0.4f, a0, -0.04f),
+                    HeadPointOffset(4.56f + arch * 0.4f, a1, -0.04f),
+                    0.16f, 0.16f, lipMat);
+
+                PlaceTrimSegment(mouth, "LipBot_" + i,
+                    HeadPointOffset(1.24f - arch * 0.4f, a0, -0.04f),
+                    HeadPointOffset(1.24f - arch * 0.4f, a1, -0.04f),
+                    0.16f, 0.18f, lipMat);
             }
-            float edgeZ = zFront + curveDepth - 0.04f;
-            float edgeH = (yMax - yMin) + 0.28f;
-            Box(mouth, "CornerL", new Vector3(-(halfW + 0.08f), (yMin + yMax) * 0.5f, edgeZ), new Vector3(0.18f, edgeH, 0.18f), lipMat, false);
-            Box(mouth, "CornerR", new Vector3( (halfW + 0.08f), (yMin + yMax) * 0.5f, edgeZ), new Vector3(0.18f, edgeH, 0.18f), lipMat, false);
+
+            // Sleek vertical glowing mullions separating Center from Left/Right wing screens & mouth corners
+            float[] mullions = { -lipMaxA, -0.47f, 0.47f, lipMaxA };
+            for (int m = 0; m < mullions.Length; m++)
+            {
+                float a = mullions[m];
+                float inset = (m == 0 || m == mullions.Length - 1) ? -0.02f : 0.30f;
+                PlaceTrimSegment(mouth, "MouthMullion_" + m,
+                    HeadPointOffset(1.28f, a, inset),
+                    HeadPointOffset(4.52f, a, inset),
+                    0.12f, 0.12f, lipMat);
+            }
         }
 
-        // Gently curved widescreen mesh facing -Z (u=0 at -X left, u=1 at +X right).
-        static Mesh CurvedMouthMesh(string meshName, float halfW, float yMin, float yMax, float zFront, float curveDepth, int cols, int rows)
+        // Glowing curved frame tracing the panoramic forehead DJ booth cutout.
+        static void BuildForeheadCutoutTrim(Transform root, Material trimMat)
+        {
+            Transform trim = Child(root, "ForeheadCutoutTrim", Vector3.zero);
+            const float yBot = 5.75f;
+            const float yTop = 8.05f;
+            const float maxA = 0.78f;
+            const int segs = 18;
+
+            for (int i = 0; i < segs; i++)
+            {
+                float a0 = Mathf.Lerp(-maxA, maxA, i / (float)segs);
+                float a1 = Mathf.Lerp(-maxA, maxA, (i + 1) / (float)segs);
+                PlaceTrimSegment(trim, "BrowSill_" + i,
+                    HeadPointOffset(yBot, a0, 0.02f),
+                    HeadPointOffset(yBot, a1, 0.02f),
+                    0.14f, 0.14f, trimMat);
+                PlaceTrimSegment(trim, "ForeheadArch_" + i,
+                    HeadPointOffset(yTop, a0, 0.02f),
+                    HeadPointOffset(yTop, a1, 0.02f),
+                    0.14f, 0.14f, trimMat);
+            }
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float a = side * maxA;
+                const int vSegs = 8;
+                for (int j = 0; j < vSegs; j++)
+                {
+                    float y0 = Mathf.Lerp(yBot, yTop, j / (float)vSegs);
+                    float y1 = Mathf.Lerp(yBot, yTop, (j + 1) / (float)vSegs);
+                    PlaceTrimSegment(trim, (side < 0 ? "TempleL_" : "TempleR_") + j,
+                        HeadPointOffset(y0, a, 0.02f),
+                        HeadPointOffset(y1, a, 0.02f),
+                        0.14f, 0.14f, trimMat);
+                }
+            }
+        }
+
+        static void PlaceTrimSegment(Transform parent, string name, Vector3 a, Vector3 b, float width, float height, Material mat)
+        {
+            Vector3 diff = b - a;
+            float len = diff.magnitude;
+            if (len < 0.001f) return;
+            GameObject seg = Box(parent, name, (a + b) * 0.5f, new Vector3(width, height, len + 0.03f), mat, false);
+            Vector3 up = Mathf.Abs(Vector3.Dot(diff.normalized, Vector3.up)) > 0.95f ? Vector3.forward : Vector3.up;
+            seg.transform.localRotation = Quaternion.LookRotation(diff.normalized, up);
+        }
+
+        // Builds a curved screen/backing mesh conforming cleanly to the head's mouth curvature.
+        static void CreateHeadCurvedPanel(Transform parent, string goName, string assetName,
+                                          float aMin, float aMax, float yMin, float yMax, float inset,
+                                          int cols, int rows, Material mat)
         {
             List<Vector3> verts = new List<Vector3>((cols + 1) * (rows + 1));
             List<Vector2> uvs = new List<Vector2>((cols + 1) * (rows + 1));
@@ -850,10 +909,8 @@ namespace FractalTraversal.EditorTools
                 for (int c = 0; c <= cols; c++)
                 {
                     float u = c / (float)cols;
-                    float t = u * 2f - 1f; // -1..+1
-                    float x = t * halfW;
-                    float z = zFront + curveDepth * t * t;
-                    verts.Add(new Vector3(x, y, z));
+                    float a = Mathf.Lerp(aMin, aMax, u);
+                    verts.Add(HeadPointOffset(y, a, inset));
                     uvs.Add(new Vector2(u, v));
                 }
             }
@@ -867,52 +924,108 @@ namespace FractalTraversal.EditorTools
                     int i10 = i00 + 1;
                     int i01 = i00 + stride;
                     int i11 = i01 + 1;
-                    // Front faces -Z (toward viewer standing at -Z looking +Z)
+                    // Outward winding facing -Z (toward dance floor)
                     tris.Add(i00); tris.Add(i01); tris.Add(i11);
                     tris.Add(i00); tris.Add(i11); tris.Add(i10);
                 }
             }
 
-            Mesh m = new Mesh { name = meshName };
+            Mesh m = new Mesh { name = assetName };
             m.SetVertices(verts);
             m.SetUVs(0, uvs);
             m.SetTriangles(tris, 0);
             m.RecalculateNormals();
             m.RecalculateBounds();
-            return m;
+
+            string assetPath = FractalEditorUtil.Generated + "/" + assetName + ".asset";
+            AssetDatabase.DeleteAsset(assetPath);
+            AssetDatabase.CreateAsset(m, assetPath);
+
+            GameObject go = new GameObject(goName);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
         }
 
-        // Contour-ring head mesh (local: base at y = 0, face toward -Z).
-        // Horizontal rings every 0.42 m plus 12 vertical ribs, double-sided.
-        // Gaps: the open mouth and the two eye sockets.
+        // Solid thick-walled sculpted DJ head mesh (outer shell + inner booth shell +
+        // stitched bevel thickness around the forehead cutout, open mouth, and rear
+        // stair entry, plus a closed crown dome cap).
         static Mesh HeadMesh()
         {
             List<Vector3> v = new List<Vector3>();
             List<int> tri = new List<int>();
-            const int seg = 72;
-            const float ring = 0.13f;
+            const int segA = 64;
+            const int segY = 44;
+            const float yMin = 0.0f;
+            const float yMax = 9.08f;
+            const float wallThick = 0.26f;
 
-            for (float y = 0.25f; y < 9.15f; y += 0.42f)
+            bool[,] solid = new bool[segY, segA];
+            for (int j = 0; j < segY; j++)
             {
-                for (int i = 0; i < seg; i++)
+                float ym = Mathf.Lerp(yMin, yMax, (j + 0.5f) / segY);
+                for (int i = 0; i < segA; i++)
                 {
-                    float a0 = i * Mathf.PI * 2f / seg, a1 = (i + 1) * Mathf.PI * 2f / seg;
-                    if (HeadGap(y, a0) || HeadGap(y, a1)) continue;
-                    Vector3 p0 = HeadPoint(y, a0), p1 = HeadPoint(y, a1);
-                    Vector3 q0 = HeadPoint(y + ring, a0), q1 = HeadPoint(y + ring, a1);
-                    Quad(v, tri, p0, p1, q1, q0);
+                    float am = (i + 0.5f) * Mathf.PI * 2f / segA;
+                    solid[j, i] = !HeadGap(ym, am);
                 }
             }
-            for (int k = 0; k < 12; k++)
+
+            for (int j = 0; j < segY; j++)
             {
-                float a = k * Mathf.PI * 2f / 12f;
-                float da = 0.035f;
-                for (float y = 0.25f; y < 9.0f; y += 0.15f)
+                float y0 = Mathf.Lerp(yMin, yMax, j / (float)segY);
+                float y1 = Mathf.Lerp(yMin, yMax, (j + 1) / (float)segY);
+                for (int i = 0; i < segA; i++)
                 {
-                    if (HeadGap(y, a)) continue;
-                    Quad(v, tri, HeadPoint(y, a - da), HeadPoint(y, a + da), HeadPoint(y + 0.15f, a + da), HeadPoint(y + 0.15f, a - da));
+                    if (!solid[j, i]) continue;
+
+                    float a0 = i * Mathf.PI * 2f / segA;
+                    float a1 = (i + 1) * Mathf.PI * 2f / segA;
+
+                    Vector3 o00 = HeadPoint(y0, a0);
+                    Vector3 o10 = HeadPoint(y0, a1);
+                    Vector3 o11 = HeadPoint(y1, a1);
+                    Vector3 o01 = HeadPoint(y1, a0);
+
+                    Vector3 n00 = HeadPointOffset(y0, a0, wallThick);
+                    Vector3 n10 = HeadPointOffset(y0, a1, wallThick);
+                    Vector3 n11 = HeadPointOffset(y1, a1, wallThick);
+                    Vector3 n01 = HeadPointOffset(y1, a0, wallThick);
+
+                    // Outer sculpted surface (faces outward)
+                    Quad(v, tri, o00, o01, o11, o10);
+                    // Inner booth wall surface (faces inward)
+                    Quad(v, tri, n00, n10, n11, n01);
+
+                    // Stitch thick bevel rims wherever an adjacent cell is a cutout
+                    int iPrev = (i - 1 + segA) % segA;
+                    int iNext = (i + 1) % segA;
+                    if (!solid[j, iPrev]) Quad(v, tri, o00, n00, n01, o01); // edge facing -a into hole
+                    if (!solid[j, iNext]) Quad(v, tri, o10, o11, n11, n10); // edge facing +a into hole
+                    if (j > 0 && !solid[j - 1, i]) Quad(v, tri, o00, o10, n10, n00); // top of cutout (faces -Y)
+                    if (j < segY - 1 && !solid[j + 1, i]) Quad(v, tri, o01, n01, n11, o11); // bottom sill of cutout (faces +Y)
                 }
             }
+
+            // Closed solid crown dome cap at top of head (outer + inner)
+            Vector3 apexOut = new Vector3(0f, 9.20f, 0f);
+            Vector3 apexIn = new Vector3(0f, 9.20f - wallThick, 0f);
+            for (int i = 0; i < segA; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / segA;
+                float a1 = (i + 1) * Mathf.PI * 2f / segA;
+                Vector3 o0 = HeadPoint(yMax, a0);
+                Vector3 o1 = HeadPoint(yMax, a1);
+                Vector3 n0 = HeadPointOffset(yMax, a0, wallThick);
+                Vector3 n1 = HeadPointOffset(yMax, a1, wallThick);
+                int idx = v.Count;
+                v.Add(o0); v.Add(apexOut); v.Add(o1);
+                tri.Add(idx); tri.Add(idx + 1); tri.Add(idx + 2);
+                int idxIn = v.Count;
+                v.Add(n0); v.Add(n1); v.Add(apexIn);
+                tri.Add(idxIn); tri.Add(idxIn + 1); tri.Add(idxIn + 2);
+            }
+
             Mesh m = new Mesh { name = "DJHead" };
             m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             m.SetVertices(v);
@@ -934,29 +1047,51 @@ namespace FractalTraversal.EditorTools
         static bool HeadGap(float y, float a)
         {
             float s = Mathf.DeltaAngle(0f, a * Mathf.Rad2Deg) * Mathf.Deg2Rad; // -pi..pi
-            if (Mathf.Abs(s) < 0.94f && y > 1.30f && y < 4.55f) return true;               // giant open mouth screen
-            if (Mathf.Abs(Mathf.Abs(s) - 0.42f) < 0.17f && y > 5.95f && y < 6.75f) return true; // eyes
+            if (Mathf.Abs(s) < 0.92f && y > 1.25f && y < 4.55f) return true; // wide open mouth holding visual screens
+            if (Mathf.Abs(s) < 0.78f && y > 5.75f && y < 8.05f) return true; // panoramic forehead DJ booth cutout
+            if (Mathf.Abs(s) > Mathf.PI - 0.50f && y > 3.55f && y < 7.25f) return true; // rear stair doorway into booth
             return false;
+        }
+
+        static Vector3 HeadPointOffset(float y, float a, float inset)
+        {
+            Vector3 p = HeadPoint(y, a);
+            Vector2 horiz = new Vector2(p.x, p.z);
+            float r = horiz.magnitude;
+            if (r < 0.001f) return p;
+            float nr = Mathf.Max(0.15f, r - inset);
+            horiz = horiz * (nr / r);
+            return new Vector3(horiz.x, p.y, horiz.y);
         }
 
         static Vector3 HeadPoint(float y, float a)
         {
             float s = Mathf.DeltaAngle(0f, a * Mathf.Rad2Deg) * Mathf.Deg2Rad;
             Vector3 dir = new Vector3(Mathf.Sin(a), 0, -Mathf.Cos(a));
-            float r;
-            float neck = 1.7f + Mathf.Max(0f, 0.45f - y) * 1.6f;
-            float e = (y - 5.8f) / 3.4f;
+
+            // Cranium ellipsoid (y up to 9.2 m)
+            float e = (y - 5.6f) / 3.6f;
             float ell = Mathf.Sqrt(Mathf.Max(0f, 1f - e * e));
-            float sx = Mathf.Sin(a) / 3.0f, cz = Mathf.Cos(a) / 3.6f;
+            float sx = Mathf.Sin(a) / 3.25f, cz = Mathf.Cos(a) / 3.75f;
             float cranium = ell / Mathf.Sqrt(sx * sx + cz * cz);
+
+            // Broad solid jaw & plinth base (y = 0..4.5 m) so the solid head firmly cradles the mouth screens
+            float jawSx = Mathf.Sin(a) / 3.15f, jawCz = Mathf.Cos(a) / 3.45f;
+            float jaw = 1f / Mathf.Sqrt(jawSx * jawSx + jawCz * jawCz);
             float front = Mathf.Max(0f, Mathf.Cos(a));
-            cranium += 0.9f * Mathf.Exp(-Mathf.Pow(s / 0.17f, 2f)) * Mathf.Exp(-Mathf.Pow((y - 5.1f) / 0.45f, 2f)); // nose
-            cranium += 0.3f * front * front * Mathf.Exp(-Mathf.Pow((y - 6.95f) / 0.25f, 2f));                     // brow
-            cranium += 0.35f * Mathf.Exp(-Mathf.Pow(s / 0.45f, 2f)) * Mathf.Exp(-Mathf.Pow((y - 3.05f) / 0.35f, 2f)); // chin
-            cranium += 0.6f * Mathf.Exp(-Mathf.Pow((Mathf.Abs(s) - 1.57f) / 0.2f, 2f)) * Mathf.Exp(-Mathf.Pow((y - 5.9f) / 0.6f, 2f)); // ears
-            float blend = Mathf.Clamp01((y - 2.5f) / 0.9f);
-            r = y < 2.5f ? neck : Mathf.Lerp(neck, Mathf.Max(neck, cranium), blend);
-            if (y > 3.4f) r = cranium;
+            float baseFlare = Mathf.Max(0f, 0.65f - y) * 0.45f;
+            float lower = jaw * (0.86f + 0.14f * front) + baseFlare;
+
+            float blend = Mathf.Clamp01((y - 2.2f) / 2.2f);
+            float r = y < 2.2f ? lower : Mathf.Lerp(lower, Mathf.Max(lower * 0.92f, cranium), blend);
+            if (y > 4.4f) r = cranium;
+
+            // Sculpted facial landmarks: nose bridge (between mouth & forehead cutout), cheekbones, brow rims, ears
+            r += 0.65f * Mathf.Exp(-Mathf.Pow(s / 0.18f, 2f)) * Mathf.Exp(-Mathf.Pow((y - 5.15f) / 0.38f, 2f));
+            r += 0.28f * Mathf.Exp(-Mathf.Pow((Mathf.Abs(s) - 0.62f) / 0.28f, 2f)) * Mathf.Exp(-Mathf.Pow((y - 4.95f) / 0.45f, 2f));
+            r += 0.25f * front * front * Mathf.Exp(-Mathf.Pow((y - 5.72f) / 0.20f, 2f));
+            r += 0.22f * front * front * Mathf.Exp(-Mathf.Pow((y - 8.10f) / 0.24f, 2f));
+            r += 0.55f * Mathf.Exp(-Mathf.Pow((Mathf.Abs(s) - 1.57f) / 0.20f, 2f)) * Mathf.Exp(-Mathf.Pow((y - 5.75f) / 0.65f, 2f));
             return dir * r + Vector3.up * y;
         }
 
