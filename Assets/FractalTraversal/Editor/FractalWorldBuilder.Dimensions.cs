@@ -112,8 +112,18 @@ namespace FractalTraversal.EditorTools
             Box(g, "PostR", new Vector3( hw + 0.1f, h / 2f, -0.05f), new Vector3(0.2f, h, 0.25f), frameMat, true);
             Box(g, "Lintel", new Vector3(0f, h + 0.12f, -0.05f), new Vector3(hw * 2f + 0.4f, 0.24f, 0.28f), frameMat, true);
 
-            GameObject veil = Prim(PrimitiveType.Quad, g, "Veil", new Vector3(0f, h / 2f, -0.06f), new Vector3(hw * 2f, h, 1f), glowMat, false);
+            // Animated swirling dimensional vortex curtain (PortalVeil shader)
+            Color secCol = new Color(
+                Mathf.Clamp01(1.05f - labelColor.r * 0.65f + 0.15f),
+                Mathf.Clamp01(labelColor.b * 0.85f + 0.12f),
+                Mathf.Clamp01(labelColor.g * 0.85f + 0.25f),
+                1f);
+            Material vortexMat = PortalVeilMat(name + "_Vortex_" + fromSpace + "_" + toSpace, labelColor, secCol, fromSpace, (fromSpace * 0.9f + toSpace * 1.15f));
+            GameObject veil = Prim(PrimitiveType.Quad, g, "Veil", new Vector3(0f, h / 2f, -0.06f), new Vector3(hw * 2f, h, 1f), vortexMat, false);
             veil.transform.localRotation = Quaternion.LookRotation(Vector3.forward);
+
+            // Kinetic corner brackets, gliding jamb runners, and spinning crown keystone above the label
+            AddDoorwayKineticAccents(g, g, hw, h, -0.06f, 0.32f, frameMat, true, 1.12f, fromSpace * 0.9f + toSpace * 1.15f);
 
             // Label sits above lintel facing back toward the approaching player (-Z local).
             AddSign(g, "Label", new Vector3(0f, h + 0.58f, -0.15f), Quaternion.identity,

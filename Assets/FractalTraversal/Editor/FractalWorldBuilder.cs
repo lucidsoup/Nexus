@@ -299,12 +299,13 @@ namespace FractalTraversal.EditorTools
             WallWithDoors(space, "Wall_NegZ", new Vector3(0, 0, -w), false, L, H, 0.3f, new[] { 0f }, 2.2f, 3f, wall);
 
             // Archways (doorways with stencil views into each dimension).
-            Threshold(doors, "Door_Main_Bulb", new Vector3(w, 0, -8), Vector3.right, 1, 0, 1.1f, 3f, frame);
-            Threshold(doors, "Door_Main_House", new Vector3(w, 0, 8), Vector3.right, 6, 0, 1.1f, 3f, frame);
-            Threshold(doors, "Door_Main_Menger", new Vector3(-w, 0, -8), Vector3.left, 3, 0, 1.1f, 3f, frame);
-            Threshold(doors, "Door_Main_Desert", new Vector3(-w, 0, 8), Vector3.left, 7, 0, 1.1f, 3f, frame);
-            Threshold(doors, "Door_Main_Box", new Vector3(0, 0, w), Vector3.forward, 2, 0, 1.1f, 3f, frame);
-            Threshold(doors, "Door_Main_Plaza", new Vector3(0, 0, -w), Vector3.back, 4, 0, 1.1f, 3f, frame);
+            // MouthArch faces sit directly above these lintels, so skip crown keystones here.
+            Threshold(doors, "Door_Main_Bulb", new Vector3(w, 0, -8), Vector3.right, 1, 0, 1.1f, 3f, frame, false);
+            Threshold(doors, "Door_Main_House", new Vector3(w, 0, 8), Vector3.right, 6, 0, 1.1f, 3f, frame, false);
+            Threshold(doors, "Door_Main_Menger", new Vector3(-w, 0, -8), Vector3.left, 3, 0, 1.1f, 3f, frame, false);
+            Threshold(doors, "Door_Main_Desert", new Vector3(-w, 0, 8), Vector3.left, 7, 0, 1.1f, 3f, frame, false);
+            Threshold(doors, "Door_Main_Box", new Vector3(0, 0, w), Vector3.forward, 2, 0, 1.1f, 3f, frame, false);
+            Threshold(doors, "Door_Main_Plaza", new Vector3(0, 0, -w), Vector3.back, 4, 0, 1.1f, 3f, frame, false);
 
             // Each archway is the open mouth of a whimsical character.
             Transform faces = Child(space, "MouthArchways", Vector3.zero);
@@ -433,6 +434,7 @@ namespace FractalTraversal.EditorTools
             Box(f, "SkinTop", new Vector3(0, 5.25f, z), new Vector3(2.2f, 4.5f, 0.1f), skin, false);
 
             // Lips: an arched upper lip with a cupid's bow, and side lips.
+            var upperLipsList = new List<Transform>();
             for (int i = 0; i < 9; i++)
             {
                 float t = i / 8f;
@@ -440,19 +442,21 @@ namespace FractalTraversal.EditorTools
                 float y = 3.2f + 0.35f * Mathf.Sin(Mathf.PI * t) - 0.18f * Mathf.Exp(-Mathf.Pow((t - 0.5f) / 0.08f, 2f));
                 GameObject seg = Box(f, "UpperLip" + i, new Vector3(x, y, z + 0.2f), new Vector3(0.48f, 0.38f, 0.4f), lips, false);
                 seg.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Cos(Mathf.PI * t) * 25f);
+                upperLipsList.Add(seg.transform);
             }
             Box(f, "LipL", new Vector3(-1.35f, 1.6f, z + 0.2f), new Vector3(0.35f, 3.2f, 0.4f), lips, false);
             Box(f, "LipR", new Vector3(1.35f, 1.6f, z + 0.2f), new Vector3(0.35f, 3.2f, 0.4f), lips, false);
 
             // Tongue rolling out onto the floor (no collider, 4 cm high).
-            Box(f, "Tongue", new Vector3(0, 0.02f, 1.6f), new Vector3(2.0f, 0.04f, 3.2f), tongue, false);
-            Prim(PrimitiveType.Sphere, f, "TongueTip", new Vector3(0, 0.02f, 3.2f), new Vector3(2.0f, 0.04f, 1.2f), tongue, false);
+            GameObject tongueGo = Box(f, "Tongue", new Vector3(0, 0.02f, 1.6f), new Vector3(2.0f, 0.04f, 3.2f), tongue, false);
+            GameObject tongueTipGo = Prim(PrimitiveType.Sphere, f, "TongueTip", new Vector3(0, 0.02f, 3.2f), new Vector3(2.0f, 0.04f, 1.2f), tongue, false);
 
             // Teeth (they hang above head height; the bottom ones sit at the sides).
+            var upperTeethList = new List<Transform>();
             if (style == 4)
             {
-                Box(f, "BuckToothL", new Vector3(-0.22f, 2.75f, z + 0.15f), new Vector3(0.4f, 0.6f, 0.15f), white, false);
-                Box(f, "BuckToothR", new Vector3(0.22f, 2.75f, z + 0.15f), new Vector3(0.4f, 0.6f, 0.15f), white, false);
+                upperTeethList.Add(Box(f, "BuckToothL", new Vector3(-0.22f, 2.75f, z + 0.15f), new Vector3(0.4f, 0.6f, 0.15f), white, false).transform);
+                upperTeethList.Add(Box(f, "BuckToothR", new Vector3(0.22f, 2.75f, z + 0.15f), new Vector3(0.4f, 0.6f, 0.15f), white, false).transform);
             }
             else
             {
@@ -463,81 +467,131 @@ namespace FractalTraversal.EditorTools
                     GameObject tooth = Box(f, "Tooth" + i, new Vector3(x, fang ? 2.7f : 2.88f, z + 0.15f),
                                            new Vector3(0.26f, fang ? 0.55f : 0.28f, 0.12f), white, false);
                     if (fang) tooth.transform.localRotation = Quaternion.Euler(0, 0, 45f);
+                    upperTeethList.Add(tooth.transform);
                 }
             }
             Box(f, "LowToothL", new Vector3(-0.95f, 0.18f, z + 0.15f), new Vector3(0.25f, 0.36f, 0.12f), white, false);
             Box(f, "LowToothR", new Vector3(0.95f, 0.18f, z + 0.15f), new Vector3(0.25f, 0.36f, 0.12f), white, false);
 
-            // Eyes.
-            if (style == 2) Eye(f, "Eye", new Vector3(0, 5.6f, z), 2.2f, new Vector3(0.1f, -0.1f, 0), white, black);
+            // Eyes (tracked & blinking via MouthArchAnimator).
+            var eyesList = new List<Transform>();
+            var pupilsList = new List<Transform>();
+            var pupilMaxList = new List<float>();
+            var lidsList = new List<Transform>();
+            var starsList = new List<Transform>();
+            if (style == 2)
+            {
+                Eye(f, "Eye", new Vector3(0, 5.6f, z), 2.2f, new Vector3(0.1f, -0.1f, 0), white, black, eyesList, pupilsList, pupilMaxList);
+            }
             else if (style == 3)
             {
-                Eye(f, "EyeL", new Vector3(-1.5f, 5.2f, z), 1.0f, new Vector3(0.15f, 0.1f, 0), white, black);
-                Eye(f, "EyeM", new Vector3(0, 6.3f, z), 1.2f, new Vector3(-0.1f, 0.15f, 0), white, black);
-                Eye(f, "EyeR", new Vector3(1.5f, 5.2f, z), 1.0f, new Vector3(-0.15f, 0.1f, 0), white, black);
+                Eye(f, "EyeL", new Vector3(-1.5f, 5.2f, z), 1.0f, new Vector3(0.15f, 0.1f, 0), white, black, eyesList, pupilsList, pupilMaxList);
+                Eye(f, "EyeM", new Vector3(0, 6.3f, z), 1.2f, new Vector3(-0.1f, 0.15f, 0), white, black, eyesList, pupilsList, pupilMaxList);
+                Eye(f, "EyeR", new Vector3(1.5f, 5.2f, z), 1.0f, new Vector3(-0.15f, 0.1f, 0), white, black, eyesList, pupilsList, pupilMaxList);
             }
             else
             {
                 bool googly = style == 0;
-                Eye(f, "EyeL", new Vector3(-1.3f, 5.4f, z), googly ? 1.5f : 1.2f, googly ? new Vector3(-0.25f, 0.2f, 0) : new Vector3(0.1f, 0, 0), white, black);
-                Eye(f, "EyeR", new Vector3(1.3f, 5.4f, z), googly ? 1.2f : 1.2f, googly ? new Vector3(0.2f, -0.25f, 0) : new Vector3(-0.1f, 0, 0), white, black);
+                Eye(f, "EyeL", new Vector3(-1.3f, 5.4f, z), googly ? 1.5f : 1.2f, googly ? new Vector3(-0.25f, 0.2f, 0) : new Vector3(0.1f, 0, 0), white, black, eyesList, pupilsList, pupilMaxList);
+                Eye(f, "EyeR", new Vector3(1.3f, 5.4f, z), googly ? 1.2f : 1.2f, googly ? new Vector3(0.2f, -0.25f, 0) : new Vector3(-0.1f, 0, 0), white, black, eyesList, pupilsList, pupilMaxList);
                 if (style == 1)
                 {
                     // Sleepy: heavy lids over the top half of each eye.
-                    Box(f, "LidL", new Vector3(-1.3f, 5.75f, z + 0.55f), new Vector3(1.35f, 0.6f, 0.2f), skin, false);
-                    Box(f, "LidR", new Vector3(1.3f, 5.75f, z + 0.55f), new Vector3(1.35f, 0.6f, 0.2f), skin, false);
+                    lidsList.Add(Box(f, "LidL", new Vector3(-1.3f, 5.75f, z + 0.55f), new Vector3(1.35f, 0.6f, 0.2f), skin, false).transform);
+                    lidsList.Add(Box(f, "LidR", new Vector3(1.3f, 5.75f, z + 0.55f), new Vector3(1.35f, 0.6f, 0.2f), skin, false).transform);
                 }
                 if (style == 5)
                 {
-                    // Star pupils: two crossed bars in each eye.
-                    Box(f, "StarL", new Vector3(-1.3f, 5.4f, z + 0.75f), new Vector3(0.7f, 0.18f, 0.05f), lips, false).transform.localRotation = Quaternion.Euler(0, 0, 45);
-                    Box(f, "StarR", new Vector3(1.3f, 5.4f, z + 0.75f), new Vector3(0.7f, 0.18f, 0.05f), lips, false).transform.localRotation = Quaternion.Euler(0, 0, -45);
+                    // Star pupils: spinning crossed bars in each eye.
+                    GameObject sL = Box(f, "StarL", new Vector3(-1.3f, 5.4f, z + 0.75f), new Vector3(0.7f, 0.18f, 0.05f), lips, false);
+                    sL.transform.localRotation = Quaternion.Euler(0, 0, 45);
+                    Box(sL.transform, "Cross", Vector3.zero, new Vector3(0.26f, 3.8f, 1.0f), lips, false);
+                    starsList.Add(sL.transform);
+                    GameObject sR = Box(f, "StarR", new Vector3(1.3f, 5.4f, z + 0.75f), new Vector3(0.7f, 0.18f, 0.05f), lips, false);
+                    sR.transform.localRotation = Quaternion.Euler(0, 0, -45);
+                    Box(sR.transform, "Cross", Vector3.zero, new Vector3(0.26f, 3.8f, 1.0f), lips, false);
+                    starsList.Add(sR.transform);
                 }
             }
 
             // Brows, nose, cheeks.
+            var browsList = new List<Transform>();
             if (style != 2)
             {
-                Box(f, "BrowL", new Vector3(-1.3f, 6.45f, z + 0.15f), new Vector3(1.2f, 0.22f, 0.15f), black, false).transform.localRotation = Quaternion.Euler(0, 0, style == 4 ? -12 : 10);
-                Box(f, "BrowR", new Vector3(1.3f, 6.45f, z + 0.15f), new Vector3(1.2f, 0.22f, 0.15f), black, false).transform.localRotation = Quaternion.Euler(0, 0, style == 4 ? 12 : -10);
+                GameObject bL = Box(f, "BrowL", new Vector3(-1.3f, 6.45f, z + 0.15f), new Vector3(1.2f, 0.22f, 0.15f), black, false);
+                bL.transform.localRotation = Quaternion.Euler(0, 0, style == 4 ? -12 : 10);
+                GameObject bR = Box(f, "BrowR", new Vector3(1.3f, 6.45f, z + 0.15f), new Vector3(1.2f, 0.22f, 0.15f), black, false);
+                bR.transform.localRotation = Quaternion.Euler(0, 0, style == 4 ? 12 : -10);
+                browsList.Add(bL.transform);
+                browsList.Add(bR.transform);
             }
             else
             {
-                Box(f, "Brow", new Vector3(0, 6.95f, z + 0.15f), new Vector3(2.4f, 0.25f, 0.15f), black, false);
+                browsList.Add(Box(f, "Brow", new Vector3(0, 6.95f, z + 0.15f), new Vector3(2.4f, 0.25f, 0.15f), black, false).transform);
             }
-            Prim(PrimitiveType.Sphere, f, "Nose", new Vector3(0, 4.15f, z + 0.3f), new Vector3(0.75f, 0.6f, 0.6f), lips, false);
-            Prim(PrimitiveType.Sphere, f, "CheekL", new Vector3(-2.2f, 3.9f, z + 0.1f), new Vector3(0.9f, 0.55f, 0.2f), blush, false);
-            Prim(PrimitiveType.Sphere, f, "CheekR", new Vector3(2.2f, 3.9f, z + 0.1f), new Vector3(0.9f, 0.55f, 0.2f), blush, false);
+            GameObject noseGo = Prim(PrimitiveType.Sphere, f, "Nose", new Vector3(0, 4.15f, z + 0.3f), new Vector3(0.75f, 0.6f, 0.6f), lips, false);
+            var cheeksList = new List<Transform>();
+            cheeksList.Add(Prim(PrimitiveType.Sphere, f, "CheekL", new Vector3(-2.2f, 3.9f, z + 0.1f), new Vector3(0.9f, 0.55f, 0.2f), blush, false).transform);
+            cheeksList.Add(Prim(PrimitiveType.Sphere, f, "CheekR", new Vector3(2.2f, 3.9f, z + 0.1f), new Vector3(0.9f, 0.55f, 0.2f), blush, false).transform);
 
             // Extras.
+            var extrasList = new List<Transform>();
             if (style == 2)
             {
                 GameObject hl = Prim(PrimitiveType.Capsule, f, "HornL", new Vector3(-2.3f, 7.9f, z), new Vector3(0.45f, 0.8f, 0.45f), white, false);
                 hl.transform.localRotation = Quaternion.Euler(0, 0, 25);
                 GameObject hr = Prim(PrimitiveType.Capsule, f, "HornR", new Vector3(2.3f, 7.9f, z), new Vector3(0.45f, 0.8f, 0.45f), white, false);
                 hr.transform.localRotation = Quaternion.Euler(0, 0, -25);
+                extrasList.Add(hl.transform);
+                extrasList.Add(hr.transform);
             }
             if (style == 3)
             {
                 for (int s = -1; s <= 1; s += 2)
                 {
-                    GameObject stalk = Prim(PrimitiveType.Cylinder, f, "Antenna" + s, new Vector3(s * 1.4f, 8.4f, z), new Vector3(0.12f, 0.9f, 0.12f), black, false);
-                    stalk.transform.localRotation = Quaternion.Euler(0, 0, -s * 20);
-                    Prim(PrimitiveType.Sphere, f, "AntennaTip" + s, new Vector3(s * 2.05f, 9.25f, z), Vector3.one * 0.55f, lips, false);
+                    Transform piv = Child(f, "AntennaPivot" + s, new Vector3(s * 1.1f, 7.55f, z));
+                    piv.localRotation = Quaternion.Euler(0, 0, -s * 20);
+                    Prim(PrimitiveType.Cylinder, piv, "Antenna" + s, new Vector3(0f, 0.9f, 0f), new Vector3(0.12f, 0.9f, 0.12f), black, false);
+                    Prim(PrimitiveType.Sphere, piv, "AntennaTip" + s, new Vector3(0f, 1.85f, 0f), Vector3.one * 0.55f, lips, false);
+                    extrasList.Add(piv);
                 }
             }
             if (style == 4)
             {
-                Prim(PrimitiveType.Sphere, f, "EarL", new Vector3(-3.4f, 5.2f, z), new Vector3(1.4f, 2.2f, 0.3f), skin, false);
-                Prim(PrimitiveType.Sphere, f, "EarR", new Vector3(3.4f, 5.2f, z), new Vector3(1.4f, 2.2f, 0.3f), skin, false);
+                extrasList.Add(Prim(PrimitiveType.Sphere, f, "EarL", new Vector3(-3.4f, 5.2f, z), new Vector3(1.4f, 2.2f, 0.3f), skin, false).transform);
+                extrasList.Add(Prim(PrimitiveType.Sphere, f, "EarR", new Vector3(3.4f, 5.2f, z), new Vector3(1.4f, 2.2f, 0.3f), skin, false).transform);
             }
+
+            // Wire living face animation (eye tracking, blinking, breathing, proximity open).
+            MouthArchAnimator ma = FractalEditorUtil.AddUdonSharp<MouthArchAnimator>(f.gameObject);
+            ma.style = style;
+            ma.phaseOffset = style * 1.37f;
+            ma.detectRadius = 8.0f;
+            ma.upperLips = upperLipsList.ToArray();
+            ma.upperTeeth = upperTeethList.ToArray();
+            ma.tongue = tongueGo.transform;
+            ma.tongueTip = tongueTipGo.transform;
+            ma.eyes = eyesList.ToArray();
+            ma.pupils = pupilsList.ToArray();
+            ma.pupilMaxOffset = pupilMaxList.ToArray();
+            ma.lids = lidsList.ToArray();
+            ma.stars = starsList.ToArray();
+            ma.brows = browsList.ToArray();
+            ma.nose = noseGo.transform;
+            ma.cheeks = cheeksList.ToArray();
+            ma.extras = extrasList.ToArray();
+            FractalEditorUtil.SyncProxy(ma);
         }
 
-        static void Eye(Transform face, string name, Vector3 pos, float size, Vector3 pupilOffset, Material white, Material black)
+        static void Eye(Transform face, string name, Vector3 pos, float size, Vector3 pupilOffset, Material white, Material black,
+                        List<Transform> eyesList, List<Transform> pupilsList, List<float> pupilMaxList)
         {
-            Prim(PrimitiveType.Sphere, face, name, pos + new Vector3(0, 0, 0.15f), new Vector3(size, size, size * 0.5f), white, false);
-            Prim(PrimitiveType.Sphere, face, name + "_Pupil", pos + pupilOffset * size + new Vector3(0, 0, 0.15f + size * 0.25f),
+            GameObject eye = Prim(PrimitiveType.Sphere, face, name, pos + new Vector3(0, 0, 0.15f), new Vector3(size, size, size * 0.5f), white, false);
+            GameObject pupil = Prim(PrimitiveType.Sphere, face, name + "_Pupil", pos + pupilOffset * size + new Vector3(0, 0, 0.15f + size * 0.25f),
                  new Vector3(size * 0.42f, size * 0.42f, size * 0.15f), black, false);
+            eyesList.Add(eye.transform);
+            pupilsList.Add(pupil.transform);
+            pupilMaxList.Add(size * 0.24f);
         }
 
         // ------------------------------------------------------------------
@@ -2153,9 +2207,9 @@ namespace FractalTraversal.EditorTools
             m.pad = Surface(label + "_Pad", palette, space, new Vector4(1, 0, 1, 0.3f), 0.004f);
             m.key = Surface(label + "_Key", 5, space, new Vector4(0, 1, 0, 3f), 0f, 3.5f);
             m.frame = Surface(label + "_WarpFrame", 5, space, new Vector4(0, 1, 0, 0.5f), 0f, 2.5f);
-            m.veil = Surface(label + "_Veil", palette, space, new Vector4(0, 1, 0, 2f), 0f, 4f);
-            m.veil.SetFloat("_Cull", 0f); // seen from both sides
-            EditorUtility.SetDirty(m.veil);
+            Color veilA, veilB;
+            PortalColorsForPalette(palette, out veilA, out veilB);
+            m.veil = PortalVeilMat(label + "_Veil", veilA, veilB, space, space * 1.1f + palette * 0.7f);
             return m;
         }
 
@@ -2208,6 +2262,7 @@ namespace FractalTraversal.EditorTools
             Box(t, "PostR", new Vector3(halfWidth + 0.1f, height / 2f, 0), new Vector3(0.2f, height + 0.2f, 0.3f), m.frame, true);
             Box(t, "Lintel", new Vector3(0, height + 0.1f, 0), new Vector3(halfWidth * 2f + 0.4f, 0.2f, 0.3f), m.frame, true);
             Prim(PrimitiveType.Quad, t, "Veil", new Vector3(0, height / 2f, 0), new Vector3(halfWidth * 2f, height, 1), m.veil, false);
+            AddDoorwayKineticAccents(t, t, halfWidth, height, 0f, 0.36f, m.frame, true, 0.55f, space * 1.3f + pos.x * 0.17f);
             exit.localRotation = Quaternion.LookRotation(exitForward, Vector3.up);
             Portal(t, exit, halfWidth, height, space);
             return t.gameObject;
@@ -2483,10 +2538,10 @@ namespace FractalTraversal.EditorTools
         }
 
         // ------------------------------------------------------------------
-        // Doorway (NexusThreshold, mask quad, frame).
+        // Doorway (NexusThreshold, mask quad, animated frame + energy rim).
         // ------------------------------------------------------------------
         static void Threshold(Transform parent, string name, Vector3 pos, Vector3 forward, int front, int back,
-                              float halfWidth, float height, Material frameMat)
+                              float halfWidth, float height, Material frameMat, bool includeKeystone = true)
         {
             Transform t = Child(parent, name, pos);
             t.rotation = Quaternion.LookRotation(forward, Vector3.up);
@@ -2501,6 +2556,15 @@ namespace FractalTraversal.EditorTools
             Box(frame, "PostL", new Vector3(-halfWidth - 0.1f, height / 2f, 0), new Vector3(0.2f, height + 0.2f, 0.5f), frameMat, true);
             Box(frame, "PostR", new Vector3(halfWidth + 0.1f, height / 2f, 0), new Vector3(0.2f, height + 0.2f, 0.5f), frameMat, true);
             Box(frame, "Lintel", new Vector3(0, height + 0.1f, 0), new Vector3(halfWidth * 2f + 0.4f, 0.2f, 0.5f), frameMat, true);
+
+            // Transparent additive animated energy rim (clear center preserves stencil view)
+            Color rimA, rimB;
+            PortalColorsForPalette((front + back * 2) % 6, out rimA, out rimB);
+            Material rimMat = PortalRimMat(name + "_Rim", rimA, rimB, front * 1.13f + back * 0.71f);
+            Prim(PrimitiveType.Quad, frame, "PortalRim", new Vector3(0, height / 2f, 0), new Vector3(halfWidth * 2f, height, 1), rimMat, false);
+
+            // Kinetic sliding corner brackets, gliding jamb runners, and optional crown keystone
+            AddDoorwayKineticAccents(frame, frame, halfWidth, height, 0f, 0.56f, frameMat, includeKeystone, 0.55f, front * 1.7f + back * 0.9f);
 
             NexusThreshold th = FractalEditorUtil.AddUdonSharp<NexusThreshold>(t.gameObject);
             th.frontSpace = front;
@@ -2629,6 +2693,109 @@ namespace FractalTraversal.EditorTools
             m.SetFloat("_Cull", cull);
             EditorUtility.SetDirty(m);
             return m;
+        }
+
+        static void PortalColorsForPalette(int palette, out Color colA, out Color colB)
+        {
+            switch (Mathf.Abs(palette) % 6)
+            {
+                case 0: colA = new Color(0.25f, 0.95f, 0.85f); colB = new Color(0.75f, 0.20f, 1.00f); break;
+                case 1: colA = new Color(1.00f, 0.30f, 0.75f); colB = new Color(0.25f, 0.65f, 1.00f); break;
+                case 2: colA = new Color(0.20f, 0.90f, 1.00f); colB = new Color(0.45f, 1.00f, 0.55f); break;
+                case 3: colA = new Color(1.00f, 0.72f, 0.22f); colB = new Color(1.00f, 0.22f, 0.55f); break;
+                case 4: colA = new Color(0.60f, 0.35f, 1.00f); colB = new Color(0.15f, 1.00f, 0.90f); break;
+                default: colA = new Color(0.95f, 0.28f, 0.95f); colB = new Color(0.25f, 0.92f, 1.00f); break;
+            }
+        }
+
+        static Material PortalVeilMat(string name, Color colA, Color colB, int space, float phase = 0f)
+        {
+            Material m = MatAsset("FractalWorld/PortalVeil", name);
+            m.SetColor("_ColorA", colA);
+            m.SetColor("_ColorB", colB);
+            m.SetColor("_CoreColor", new Color(0.02f, 0.01f, 0.06f, 1f));
+            m.SetFloat("_Speed", 1.1f);
+            m.SetFloat("_Swirl", 3.4f);
+            m.SetFloat("_EdgeGlow", 1.9f);
+            m.SetFloat("_AudioGain", 1.4f);
+            m.SetFloat("_Phase", phase);
+            m.SetFloat("_Cull", 0f);
+            SetStencil(m, space);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Material PortalRimMat(string name, Color colA, Color colB, float phase = 0f)
+        {
+            Material m = MatAsset("FractalWorld/PortalRim", name);
+            m.SetColor("_ColorA", colA);
+            m.SetColor("_ColorB", colB);
+            m.SetFloat("_RimWidth", 0.105f);
+            m.SetFloat("_Speed", 1.9f);
+            m.SetFloat("_Intensity", 1.5f);
+            m.SetFloat("_AudioGain", 1.3f);
+            m.SetFloat("_Phase", phase);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static void AddDoorwayKineticAccents(Transform animRoot, Transform visualParent, float halfWidth, float height,
+                                             float zOffset, float frameDepth, Material accentMat, bool includeKeystone, float keystoneYOffset, float phase)
+        {
+            float bx = halfWidth + 0.14f;
+            float topY = height + 0.14f;
+            float botY = 0.22f;
+
+            // Four corner kinetic brackets that breathe & flare open as a player approaches
+            Transform bTL = Child(visualParent, "BracketTL", new Vector3(-bx, topY, zOffset));
+            Box(bTL, "H", new Vector3(0.22f, 0.06f, 0f), new Vector3(0.48f, 0.10f, frameDepth), accentMat, false);
+            Box(bTL, "V", new Vector3(-0.06f, -0.22f, 0f), new Vector3(0.10f, 0.48f, frameDepth), accentMat, false);
+
+            Transform bTR = Child(visualParent, "BracketTR", new Vector3(bx, topY, zOffset));
+            Box(bTR, "H", new Vector3(-0.22f, 0.06f, 0f), new Vector3(0.48f, 0.10f, frameDepth), accentMat, false);
+            Box(bTR, "V", new Vector3(0.06f, -0.22f, 0f), new Vector3(0.10f, 0.48f, frameDepth), accentMat, false);
+
+            Transform bBL = Child(visualParent, "BracketBL", new Vector3(-bx, botY, zOffset));
+            Box(bBL, "H", new Vector3(0.16f, -0.06f, 0f), new Vector3(0.36f, 0.10f, frameDepth), accentMat, false);
+            Box(bBL, "V", new Vector3(-0.06f, 0.18f, 0f), new Vector3(0.10f, 0.40f, frameDepth), accentMat, false);
+
+            Transform bBR = Child(visualParent, "BracketBR", new Vector3(bx, botY, zOffset));
+            Box(bBR, "H", new Vector3(-0.16f, -0.06f, 0f), new Vector3(0.36f, 0.10f, frameDepth), accentMat, false);
+            Box(bBR, "V", new Vector3(0.06f, 0.18f, 0f), new Vector3(0.10f, 0.40f, frameDepth), accentMat, false);
+
+            // Two vertical energy runners gliding along the inner doorway jambs
+            float runX = halfWidth + 0.02f;
+            float midY = height * 0.5f;
+            GameObject rL = Box(visualParent, "RunnerL", new Vector3(-runX, midY, zOffset), new Vector3(0.08f, 0.55f, frameDepth), accentMat, false);
+            GameObject rR = Box(visualParent, "RunnerR", new Vector3(runX, midY, zOffset), new Vector3(0.08f, 0.55f, frameDepth), accentMat, false);
+
+            // Optional floating spinning crown diamond above the lintel
+            Transform key = null;
+            if (includeKeystone)
+            {
+                GameObject k = Box(visualParent, "Keystone", new Vector3(0f, height + keystoneYOffset, zOffset), new Vector3(0.28f, 0.28f, 0.28f), accentMat, false);
+                k.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
+                key = k.transform;
+            }
+
+            DoorwayAnimator anim = FractalEditorUtil.AddUdonSharp<DoorwayAnimator>(animRoot.gameObject);
+            anim.cornerBrackets = new[] { bTL, bTR, bBL, bBR };
+            anim.bracketDirs = new[]
+            {
+                new Vector3(-0.85f, 0.85f, 0f),
+                new Vector3( 0.85f, 0.85f, 0f),
+                new Vector3(-0.85f, 0.15f, 0f),
+                new Vector3( 0.85f, 0.15f, 0f),
+            };
+            anim.runnerLeft = rL.transform;
+            anim.runnerRight = rR.transform;
+            anim.keystone = key;
+            anim.detectRadius = 6.5f;
+            anim.flareDistance = 0.16f;
+            anim.runnerTravel = Mathf.Max(0.45f, height * 0.28f);
+            anim.runnerSpeed = 1.45f;
+            anim.phaseOffset = phase;
+            FractalEditorUtil.SyncProxy(anim);
         }
 
         static Material Volume(string name, int fractalType, int palette, Vector3 centreObj, float zoom, float bound, bool background, float fog)
