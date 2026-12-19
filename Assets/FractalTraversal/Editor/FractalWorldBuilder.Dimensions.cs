@@ -984,7 +984,8 @@ namespace FractalTraversal.EditorTools
 
         static void MakePickupable(GameObject go)
         {
-            Rigidbody rb = go.GetComponent<Rigidbody>() ?? go.AddComponent<Rigidbody>();
+            Rigidbody rb = go.GetComponent<Rigidbody>();
+            if (rb == null) rb = go.AddComponent<Rigidbody>();
             rb.useGravity = false;
             rb.isKinematic = true;
             FractalEditorUtil.AddComponentByName(go, "VRC.SDK3.Components.VRCPickup");
