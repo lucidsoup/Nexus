@@ -30,7 +30,7 @@ using UnityEngine;
 
 namespace FractalTraversal.EditorTools
 {
-    public static class FractalWorldBuilder
+    public static partial class FractalWorldBuilder
     {
         const string RootName = "FractalTraversalWorld";
         const int StencilBase = 70;
@@ -96,8 +96,12 @@ namespace FractalTraversal.EditorTools
             Undo.RegisterCreatedObjectUndo(rootGo, "Build Fractal Traversal World");
             _root = rootGo.transform;
 
-            Transform[] spaces = new Transform[8];
-            string[] names = { "Space0_MainRoom", "Space1_Bulb", "Space2_Box", "Space3_Menger", "Space4_Plaza", "Space5_Venue", "Space6_House", "Space7_Desert" };
+            Transform[] spaces = new Transform[13];
+            string[] names = {
+                "Space0_MainRoom", "Space1_Bulb", "Space2_Box", "Space3_Menger",
+                "Space4_Plaza", "Space5_Venue", "Space6_House", "Space7_Desert",
+                "Space8_Cube", "Space9_HexCraft", "Space10_Galaxy", "Space11_Lab", "Space12_Garden"
+            };
             for (int i = 0; i < spaces.Length; i++) spaces[i] = Child(_root, names[i], Vector3.zero);
             Transform doors = Child(_root, "Doorways", Vector3.zero);
 
@@ -158,6 +162,9 @@ namespace FractalTraversal.EditorTools
             Transform totemBase;
             Transform[] totems = BuildVenue(spaces[5], out totemBase);
 
+            // Expanded Nexus dimensions (Spaces 8..12) + Gallery Floor 2 portals.
+            BuildExtraDimensions(spaces);
+
             // Shifting paths in the Plaza and the Venue (the fractal rooms
             // build their own, steered to puzzle islands).
             // Plaza: it can leave the floor edge and climb out over the sky.
@@ -179,8 +186,9 @@ namespace FractalTraversal.EditorTools
             NexusSpaceManager manager = FractalEditorUtil.AddUdonSharp<NexusSpaceManager>(managerGo);
             manager.spaceRoots = new GameObject[spaces.Length];
             for (int i = 0; i < spaces.Length; i++) manager.spaceRoots[i] = spaces[i].gameObject;
-            // Normal gravity everywhere. The fractal rooms are walked, not flown.
+            // Normal gravity everywhere except Space 10 (The Galaxy, 0-G flight).
             manager.spaceZeroGravity = new bool[spaces.Length];
+            manager.spaceZeroGravity[10] = true;
             manager.startSpace = 0;
             manager.stencilBase = StencilBase;
             manager.thresholds = _thresholds.ToArray();
@@ -207,6 +215,17 @@ namespace FractalTraversal.EditorTools
             {
                 fr.manager = manager;
                 FractalEditorUtil.SyncProxy(fr);
+            }
+            foreach (BlackHolePull bh in Object.FindObjectsOfType<BlackHolePull>(true))
+            {
+                bh.manager = manager;
+                bh.flight = flight;
+                FractalEditorUtil.SyncProxy(bh);
+            }
+            foreach (CosmicTouch ct in Object.FindObjectsOfType<CosmicTouch>(true))
+            {
+                ct.manager = manager;
+                FractalEditorUtil.SyncProxy(ct);
             }
 
             // Live control (MIDI, totems, sync).
