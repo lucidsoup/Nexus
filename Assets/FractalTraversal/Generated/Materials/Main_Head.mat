@@ -26,22 +26,22 @@ Material:
     m_Ints: []
     m_Floats:
     - _AudioGain: 1
-    - _Cull: 0
-    - _Cyber: 0
-    - _CyberScale: 2.5
-    - _FogDensity: 0
-    - _GridScale: 1
-    - _LineGlow: 3.2
+    - _Cull: 2
+    - _Cyber: 0.22
+    - _CyberScale: 2.2
+    - _FogDensity: 0.004
+    - _GridScale: 0.75
+    - _LineGlow: 1.65
     - _LineWidth: 1.2
     - _PulseSpeed: 0.15
     - _StencilComp: 8
     - _StencilRef: 70
     m_Colors:
-    - _BaseColor: {r: 0.025, g: 0.008, b: 0.044999972, a: 1}
+    - _BaseColor: {r: 0.045, g: 0.025, b: 0.085, a: 1}
     - _FogColor: {r: 0.02, g: 0, b: 0.049999982, a: 1}
     - _PalA: {r: 0.25, g: 0.05, b: 0.25, a: 1}
     - _PalB: {r: 0.45, g: 0.3, b: 0.45, a: 1}
     - _PalC: {r: 2, g: 1, b: 0, a: 1}
     - _PalD: {r: 0.5, g: 0.2, b: 0.25, a: 1}
-    - _PulseDir: {r: 0, g: 1, b: 0, a: 0.6}
+    - _PulseDir: {r: 0, g: 1, b: 0, a: 0.3}
   m_BuildTextureStacks: []

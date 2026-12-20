@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Menger_Veil
-  m_Shader: {fileID: 4800000, guid: 348265a2feec145d984af8725b5d1a1f, type: 3}
+  m_Shader: {fileID: 4800000, guid: d1c03a9caf0464eed9b7fabeeac03161, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -25,19 +25,26 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _AudioGain: 1
+    - _AudioGain: 1.4
     - _Cull: 0
     - _Cyber: 0
     - _CyberScale: 2.5
+    - _EdgeGlow: 1.9
     - _FogDensity: 0
     - _GridScale: 1
     - _LineGlow: 4
     - _LineWidth: 1.2
+    - _Phase: 5.4
     - _PulseSpeed: 0.15
+    - _Speed: 1.1
     - _StencilComp: 8
     - _StencilRef: 73
+    - _Swirl: 3.4
     m_Colors:
     - _BaseColor: {r: 0.025, g: 0.008, b: 0.044999972, a: 1}
+    - _ColorA: {r: 1, g: 0.72, b: 0.22, a: 1}
+    - _ColorB: {r: 1, g: 0.22, b: 0.55, a: 1}
+    - _CoreColor: {r: 0.02, g: 0.01, b: 0.06, a: 1}
     - _FogColor: {r: 0.02, g: 0, b: 0.049999982, a: 1}
     - _PalA: {r: 0.2, g: 0.1, b: 0.06, a: 1}
     - _PalB: {r: 0.4, g: 0.3, b: 0.3, a: 1}

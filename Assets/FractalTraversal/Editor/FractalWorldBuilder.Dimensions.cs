@@ -987,9 +987,12 @@ namespace FractalTraversal.EditorTools
             AudioClip clip = LoadClip(relClipPath);
             if (clip == null) return;
             AudioSource s = Speaker(parent, name, clip, true);
-            s.playOnAwake = true;
+            // SpaceMusic (Logic) plays only the current space's track, so
+            // neighbouring spaces that are switched on for portal views stay quiet.
+            s.playOnAwake = false;
             s.spatialBlend = 0f;
             s.volume = volume;
+            _ambientMusic.Add(s);
         }
 
         static void MakePickupable(GameObject go)

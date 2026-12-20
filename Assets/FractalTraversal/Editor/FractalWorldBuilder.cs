@@ -111,6 +111,7 @@ namespace FractalTraversal.EditorTools
             Transform doors = Child(_root, "Doorways", Vector3.zero);
 
             _puzzles.Clear();
+            _ambientMusic.Clear();
             _portals.Clear();
             _rootsList.Clear();
             _djPads.Clear();
@@ -256,6 +257,13 @@ namespace FractalTraversal.EditorTools
             foreach (DJFader f in _djFaders) { f.live = live; FractalEditorUtil.SyncProxy(f); }
             foreach (DJDeck d in _djDecks) { d.live = live; FractalEditorUtil.SyncProxy(d); }
 
+            // Soundtracks for spaces 1-7 (8-12 add their own), then one player
+            // that crossfades to whichever space you are in.
+            string[] tracks = { null, "Twilight_Zone", "Objective", "Twilight_Zone", "Farest_Frontier", null, "Behind_The_Mirror", "Temple_Of_The_Lost" };
+            for (int i = 1; i < tracks.Length; i++)
+                if (tracks[i] != null) AddAmbientMusic(spaces[i], "Music_" + tracks[i], "External/Music/" + tracks[i] + ".ogg", 0.22f);
+            BuildSpaceMusic(logic, manager, spaces);
+
             // Funhouse mirrors: random warps of your reflection.
             GameObject warpGo = Child(logic, "MirrorWarp", Vector3.zero).gameObject;
             FractalEditorUtil.SyncProxy(FractalEditorUtil.AddUdonSharp<MirrorWarp>(warpGo));
@@ -284,7 +292,7 @@ namespace FractalTraversal.EditorTools
         // ------------------------------------------------------------------
         static void BuildMainRoom(Transform space, Transform doors)
         {
-            Material wall = Surface("Main_Wall", 0, 0, new Vector4(0, 1, 0, 0.25f), 0.01f);
+            Material wall = Cyber(Surface("Main_Wall", 0, 0, new Vector4(0, 1, 0, 0.25f), 0.01f), 0.9f);
             Material dance = Surface("Main_DanceFloor", 5, 0, new Vector4(1, 0, 1, 0.35f), 0.004f, 2.4f);
             Material frame = Surface("Door_Frame", 5, 0, new Vector4(0, 1, 0, 0.5f), 0.0f, 2.5f);
             const float H = 22f;
@@ -1147,7 +1155,7 @@ namespace FractalTraversal.EditorTools
         {
             Material floorM = SolidMat("Main_GalleryFloor", new Color(0.12f, 0.05f, 0.08f), 5, 0, 1.6f, 2f);
             Material rail = Surface("Main_Rail", 5, 0, new Vector4(0, 1, 0, 1.5f), 0f, 3.5f);
-            Material stair = SolidMat("Main_Stair", new Color(0.10f, 0.04f, 0.10f), 5, 0, 2.2f, 4f);
+            Material stair = Cyber(SolidMat("Main_Stair", new Color(0.10f, 0.04f, 0.10f), 5, 0, 2.2f, 4f), 0.7f);
             ShardMats sm = MakeShardMats("Main", 0);
             Mats wm = PuzzleMats("MainShortcut", 5, 0);
             Transform g = Child(space, "Galleries", Vector3.zero);
@@ -1359,7 +1367,7 @@ namespace FractalTraversal.EditorTools
         // ------------------------------------------------------------------
         static void BuildHall(Transform h, int space, string label, int palette, int kind)
         {
-            Material wall = SolidMat(label + "_HallWall", new Color(0.18f, 0.06f, 0.16f), palette, space, 1.4f, 2f);
+            Material wall = Cyber(SolidMat(label + "_HallWall", new Color(0.18f, 0.06f, 0.16f), palette, space, 1.4f, 2f), 0.8f);
             Material glow = Surface(label + "_HallGlow", 5, space, new Vector4(0, 1, 0, 1.2f), 0f, 3.5f);
             Material wood = SolidMat(label + "_HallWood", new Color(0.20f, 0.10f, 0.05f), 3, space, 0.6f, 3f);
             Material dark = SolidMat(label + "_HallDark", new Color(0.02f, 0.01f, 0.03f), 5, space, 1.0f, 6f);
@@ -1734,7 +1742,7 @@ namespace FractalTraversal.EditorTools
         static void BuildHouse(Transform h)
         {
             const int sp = 6;
-            Material wallM = SolidMat("House_Wall", new Color(0.30f, 0.12f, 0.22f), 4, sp, 1.0f, 2f);
+            Material wallM = Cyber(SolidMat("House_Wall", new Color(0.30f, 0.12f, 0.22f), 4, sp, 1.0f, 2f), 0.6f);
             Material floorM = SolidMat("House_Floor", new Color(0.10f, 0.05f, 0.03f), 3, sp, 1.6f, 2f);
             Material wood = SolidMat("House_Wood", new Color(0.24f, 0.12f, 0.05f), 3, sp, 0.6f, 3f);
             Material white = SolidMat("House_Fridge", new Color(0.85f, 0.88f, 0.9f), 2, sp, 0.3f, 4f);
@@ -1931,8 +1939,8 @@ namespace FractalTraversal.EditorTools
         {
             const int sp = 7;
             Material sand = SolidMat("Desert_Sand", new Color(0.62f, 0.42f, 0.22f), 3, sp, 0.35f, 0.5f);
-            Material stone = SolidMat("Desert_Stone", new Color(0.40f, 0.30f, 0.20f), 3, sp, 0.9f, 1.5f);
-            Material temple = SolidMat("Desert_Temple", new Color(0.16f, 0.10f, 0.08f), 3, sp, 1.6f, 1f);
+            Material stone = Cyber(SolidMat("Desert_Stone", new Color(0.40f, 0.30f, 0.20f), 3, sp, 0.9f, 1.5f), 0.5f);
+            Material temple = Cyber(SolidMat("Desert_Temple", new Color(0.16f, 0.10f, 0.08f), 3, sp, 1.6f, 1f), 0.9f);
             Material glyph = Surface("Desert_Glyph", 2, sp, new Vector4(0, 1, 0, 2f), 0f, 4f);
             Material water = Surface("Desert_Water", 2, sp, new Vector4(1, 0, 1, 0.5f), 0f, 3f);
             Material leaf = SolidMat("Desert_Leaf", new Color(0.1f, 0.45f, 0.15f), 2, sp, 1.0f, 4f);
@@ -2093,6 +2101,35 @@ namespace FractalTraversal.EditorTools
         }
 
         // Funhouse mirror material (for a VRC Mirror Reflection).
+        // Sporadic cyber-psychedelic patches on a wall/pillar material (PsySurface).
+        static Material Cyber(Material m, float amount, float patchSize = 2.5f)
+        {
+            m.SetFloat("_Cyber", amount);
+            m.SetFloat("_CyberScale", patchSize);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // Every AddAmbientMusic source, handed to SpaceMusic at the end of Build().
+        static readonly List<AudioSource> _ambientMusic = new List<AudioSource>();
+
+        static void BuildSpaceMusic(Transform logic, NexusSpaceManager manager, Transform[] spaces)
+        {
+            AudioSource[] bySpace = new AudioSource[spaces.Length];
+            foreach (AudioSource a in _ambientMusic)
+            {
+                if (a == null) continue;
+                for (int i = 0; i < spaces.Length; i++)
+                    if (a.transform.IsChildOf(spaces[i]) && bySpace[i] == null) { bySpace[i] = a; break; }
+            }
+            GameObject go = Child(logic, "SpaceMusic", Vector3.zero).gameObject;
+            SpaceMusic sm = FractalEditorUtil.AddUdonSharp<SpaceMusic>(go);
+            sm.manager = manager;
+            sm.tracks = bySpace;
+            FractalEditorUtil.SyncProxy(sm);
+            _ambientMusic.Clear();
+        }
+
         static Material WarpMirrorMat(string name, int space)
         {
             Material m = MatAsset("FractalWorld/WarpMirror", name);
@@ -2565,7 +2602,7 @@ namespace FractalTraversal.EditorTools
         // ------------------------------------------------------------------
         static Transform[] BuildVenue(Transform space, out Transform totemBase)
         {
-            Material wall = Surface("Venue_Surface", 5, 5, new Vector4(0, 1, 0, 0.2f), 0.01f, 1.8f);
+            Material wall = Cyber(Surface("Venue_Surface", 5, 5, new Vector4(0, 1, 0, 0.2f), 0.01f, 1.8f), 0.7f);
             Vector3 o = new Vector3(-10, 0, -38.8f); // hall centre at floor level; front wall centre at z = -18.65
             Transform v = Child(space, "Hall", o);
             Box(v, "Floor", new Vector3(0, -0.2f, 0), new Vector3(41, 0.4f, 41), wall, true);
